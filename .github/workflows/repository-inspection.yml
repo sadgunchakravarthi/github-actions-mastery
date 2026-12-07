@@ -18,6 +18,7 @@ jobs:
           pwd
           ls -la
           git --version
+          git status
 
       - name: Checkout repository
         uses: actions/checkout@v7
