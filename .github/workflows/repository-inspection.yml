@@ -56,3 +56,11 @@ jobs:
             echo "ERROR: Repository commit mismatch."
             exit 1
           fi
+
+      - name: Inspect branch-specific file
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/checkout-experiment.txt" ]; then
+            cat "$GITHUB_WORKSPACE/checkout-experiment.txt"
+          else
+            echo "Branch-specific file is not available."
+          fi
