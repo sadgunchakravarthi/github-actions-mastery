@@ -1,0 +1,6 @@
+Project: GitHub Actions Mastery
+Level: 1
+Project Number: 02
+Milestone: 02
+Topic: Understanding run and uses
+Status: Repository checkout experiment

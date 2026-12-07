@@ -40,3 +40,7 @@ jobs:
           else
             echo "Repository workflow file is not available locally."
           fi
+
+      - name: Read project information
+        run: |
+          cat "$GITHUB_WORKSPACE/project-info.txt"
