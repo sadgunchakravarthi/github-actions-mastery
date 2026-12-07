@@ -12,35 +12,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Inspect workspace before checkout
+        run: |
+          echo "===== BEFORE CHECKOUT ====="
+          pwd
+          ls -la
+          git --version
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Inspect current directory
+      - name: Inspect workspace after checkout
         run: |
+          echo "===== AFTER CHECKOUT ====="
           pwd
           ls -la
 
-      - name: Inspect runner identity and operating system
+      - name: Inspect Git repository metadata
         run: |
-          whoami
-          uname -a
-          cat /etc/os-release
+          ls -la .git
+          git status
+          git rev-parse HEAD
+          git log -1 --oneline
 
-      - name: Inspect runner environment variables
+      - name: Inspect workflow event metadata
         run: |
-          echo "GITHUB_WORKSPACE: $GITHUB_WORKSPACE"
-          echo "RUNNER_TEMP: $RUNNER_TEMP"
-          echo "RUNNER_OS: $RUNNER_OS"
-          echo "GITHUB_REPOSITORY: $GITHUB_REPOSITORY"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Reference: $GITHUB_REF"
+          echo "Event commit: $GITHUB_SHA"
+          echo "Workspace: $GITHUB_WORKSPACE"
 
-      - name: Check repository workflow file availability
+      - name: Verify checked-out commit
         run: |
-          if [ -f "$GITHUB_WORKSPACE/.github/workflows/repository-inspection.yml" ]; then
-            echo "Repository workflow file exists locally."
+          CURRENT_COMMIT=$(git rev-parse HEAD)
+
+          echo "Expected commit: $GITHUB_SHA"
+          echo "Actual commit: $CURRENT_COMMIT"
+
+          if [ "$CURRENT_COMMIT" = "$GITHUB_SHA" ]; then
+            echo "Correct repository commit checked out."
           else
-            echo "Repository workflow file is not available locally."
+            echo "ERROR: Repository commit mismatch."
+            exit 1
           fi
-
-      - name: Read project information
-        run: |
-          cat "$GITHUB_WORKSPACE/project-info.txt"
