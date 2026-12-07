@@ -15,34 +15,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Check files from previous execution
+      - name: Prepare experiment directories
         run: |
-          if [ -f "$GITHUB_WORKSPACE/reports/inspection.txt" ]; then
-            echo "Workspace report already exists."
-          else
-            echo "Workspace report does not exist."
-          fi
+          mkdir -p shell-lab/src
+          mkdir -p shell-lab/reports
 
-          if [ -f "$RUNNER_TEMP/inspection-lab/temporary.txt" ]; then
-            echo "Temporary report already exists."
-          else
-            echo "Temporary report does not exist."
-          fi
-
-      - name: Create files
+      - name: Change directory and create file
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/reports"
-          mkdir -p "$RUNNER_TEMP/inspection-lab"
+          echo "Shell PID: $$"
+          pwd
 
-          echo "Workspace data" > "$GITHUB_WORKSPACE/reports/inspection.txt"
+          cd shell-lab/src
+          pwd
 
-          echo "Temporary data" > "$RUNNER_TEMP/inspection-lab/temporary.txt"
+          echo "Hello from GitHub Actions" > message.txt
+          cat message.txt
 
-      - name: Read files from previous step
+      - name: Inspect new shell process
         run: |
-          cat "$GITHUB_WORKSPACE/reports/inspection.txt"
-          cat "$RUNNER_TEMP/inspection-lab/temporary.txt"
+          echo "Shell PID: $$"
+          pwd
 
-      - name: Inspect repository changes
+          cat shell-lab/src/message.txt
+
+      - name: Use configured working directory
+        working-directory: shell-lab/src
         run: |
-          git status --short
+          pwd
+          cat message.txt
+
+      - name: Execute explicit Bash
+        shell: bash
+        run: |
+          echo "Bash version: $BASH_VERSION"
+          pwd
+          set -o
+
+      - name: Test default shell pipeline behavior
+        run: |
+          false | true
+          echo "Execution continued."
