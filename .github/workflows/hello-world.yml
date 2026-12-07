@@ -6,6 +6,10 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   system_validation:
     name: Validate Runner Environment
@@ -16,16 +20,13 @@ jobs:
         run: echo "Welcome to GitHub Actions Mastery"
 
       - name: Inspect Operating System
-        shell: bash
         run: |
-          echo "========== OPERATING SYSTEM =========="
           uname -s
           uname -r
           uname -m
           cat /etc/os-release
 
       - name: Inspect Runner Resources
-        shell: bash
         run: |
           echo "========== CPU =========="
           nproc
@@ -38,16 +39,10 @@ jobs:
           df -h
 
       - name: Inspect Execution Environment
-        shell: bash
         run: |
-          echo "========== CURRENT USER =========="
           whoami
           id
-
-          echo "========== WORKING DIRECTORY =========="
           pwd
-
-          echo "========== DIRECTORY CONTENTS =========="
           ls -la
 
       - name: Complete Environment Validation
