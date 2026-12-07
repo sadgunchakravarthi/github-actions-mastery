@@ -15,46 +15,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Inspect filesystem locations
+      - name: Check files from previous execution
         run: |
-          echo "Current directory:"
-          pwd
+          if [ -f "$GITHUB_WORKSPACE/reports/inspection.txt" ]; then
+            echo "Workspace report already exists."
+          else
+            echo "Workspace report does not exist."
+          fi
 
-          echo "Home directory: $HOME"
-          echo "Workspace: $GITHUB_WORKSPACE"
-          echo "Temporary directory: $RUNNER_TEMP"
+          if [ -f "$RUNNER_TEMP/inspection-lab/temporary.txt" ]; then
+            echo "Temporary report already exists."
+          else
+            echo "Temporary report does not exist."
+          fi
 
-          ls -ld "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
-
-      - name: Create workspace files
+      - name: Create files
         run: |
           mkdir -p "$GITHUB_WORKSPACE/reports"
-
-          touch "$GITHUB_WORKSPACE/reports/inspection.txt"
-
-          echo "Repository inspection completed." > "$GITHUB_WORKSPACE/reports/inspection.txt"
-
-      - name: Create temporary files
-        run: |
           mkdir -p "$RUNNER_TEMP/inspection-lab"
 
-          echo "Temporary processing data." > "$RUNNER_TEMP/inspection-lab/temporary.txt"
+          echo "Workspace data" > "$GITHUB_WORKSPACE/reports/inspection.txt"
 
-      - name: Inspect generated files
+          echo "Temporary data" > "$RUNNER_TEMP/inspection-lab/temporary.txt"
+
+      - name: Read files from previous step
         run: |
-          echo "Workspace report:"
-          ls -l "$GITHUB_WORKSPACE/reports"
           cat "$GITHUB_WORKSPACE/reports/inspection.txt"
-
-          echo "Temporary report:"
-          ls -l "$RUNNER_TEMP/inspection-lab"
           cat "$RUNNER_TEMP/inspection-lab/temporary.txt"
-
-      - name: Inspect absolute and relative paths
-        run: |
-          realpath reports/inspection.txt
-          realpath "$GITHUB_WORKSPACE/reports/inspection.txt"
-          realpath "$RUNNER_TEMP/inspection-lab/temporary.txt"
 
       - name: Inspect repository changes
         run: |
