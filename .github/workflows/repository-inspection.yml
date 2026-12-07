@@ -18,7 +18,12 @@ jobs:
           pwd
           ls -la
           git --version
-          git status
+
+          if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+            echo "Git repository is already available."
+          else
+            echo "Git repository is not available yet."
+          fi
 
       - name: Checkout repository
         uses: actions/checkout@v7
