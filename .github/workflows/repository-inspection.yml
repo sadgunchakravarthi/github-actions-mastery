@@ -4,11 +4,17 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   inspect-runner:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Inspect current directory
         run: |
           pwd
@@ -26,3 +32,11 @@ jobs:
           echo "RUNNER_TEMP: $RUNNER_TEMP"
           echo "RUNNER_OS: $RUNNER_OS"
           echo "GITHUB_REPOSITORY: $GITHUB_REPOSITORY"
+
+      - name: Check repository workflow file availability
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/.github/workflows/repository-inspection.yml" ]; then
+            echo "Repository workflow file exists locally."
+          else
+            echo "Repository workflow file is not available locally."
+          fi
