@@ -21,18 +21,56 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Inspect script permissions
+      - name: Create files and variables
         run: |
-          ls -l scripts/inspect-repository.sh
+          mkdir -p "$RUNNER_TEMP/persistence-lab"
 
-      - name: Execute script using Bash
-        run: |
-          bash scripts/inspect-repository.sh
+          cd "$RUNNER_TEMP/persistence-lab"
 
-      - name: Make script executable
-        run: |
-          chmod +x scripts/inspect-repository.sh
+          echo "Original report" > report.txt
 
-      - name: Execute script directly
+          LOCAL_VERSION="1.0.0"
+          export APP_VERSION="2.0.0"
+
+          echo "SHARED_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+
+          echo "Local version: $LOCAL_VERSION"
+          echo "Exported version: $APP_VERSION"
+          echo "Shared version: ${SHARED_VERSION:-NOT_AVAILABLE}"
+
+          pwd
+
+      - name: Inspect persistence in new step
         run: |
-          ./scripts/inspect-repository.sh
+          echo "Current directory:"
+          pwd
+
+          echo "Local version: ${LOCAL_VERSION:-NOT_AVAILABLE}"
+          echo "Exported version: ${APP_VERSION:-NOT_AVAILABLE}"
+          echo "Shared version: $SHARED_VERSION"
+
+          echo "Reading previous step's file:"
+          cat "$RUNNER_TEMP/persistence-lab/report.txt"
+
+      - name: Modify existing file
+        run: |
+          echo "Updated by another step" >> "$RUNNER_TEMP/persistence-lab/report.txt"
+
+          cat "$RUNNER_TEMP/persistence-lab/report.txt"
+
+      - name: Delete existing file
+        run: |
+          rm "$RUNNER_TEMP/persistence-lab/report.txt"
+
+      - name: Verify file deletion
+        run: |
+          if [ -f "$RUNNER_TEMP/persistence-lab/report.txt" ]; then
+            echo "ERROR: File still exists."
+            exit 1
+          else
+            echo "File was successfully deleted."
+          fi
+
+          ls -la "$RUNNER_TEMP/persistence-lab"
+
+          echo "Shared version: $SHARED_VERSION"
