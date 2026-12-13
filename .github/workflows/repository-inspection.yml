@@ -16,61 +16,65 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Perform shallow checkout
         uses: actions/checkout@v7
         with:
+          path: shallow-repo
           persist-credentials: false
 
-      - name: Create files and variables
+      - name: Inspect shallow repository
+        working-directory: shallow-repo
         run: |
-          mkdir -p "$RUNNER_TEMP/persistence-lab"
-
-          cd "$RUNNER_TEMP/persistence-lab"
-
-          echo "Original report" > report.txt
-
-          LOCAL_VERSION="1.0.0"
-          export APP_VERSION="2.0.0"
-
-          echo "SHARED_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-
-          echo "Local version: $LOCAL_VERSION"
-          echo "Exported version: $APP_VERSION"
-          echo "Shared version: ${SHARED_VERSION:-NOT_AVAILABLE}"
-
+          echo "===== SHALLOW CHECKOUT ====="
           pwd
+          ls -la
 
-      - name: Inspect persistence in new step
+          git rev-parse HEAD
+          git rev-parse --is-shallow-repository
+          git rev-list --count HEAD
+          git log --oneline
+
+      - name: Perform full checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          path: full-repo
+          persist-credentials: false
+
+      - name: Inspect full repository
+        working-directory: full-repo
         run: |
-          echo "Current directory:"
+          echo "===== FULL CHECKOUT ====="
           pwd
+          ls -la
 
-          echo "Local version: ${LOCAL_VERSION:-NOT_AVAILABLE}"
-          echo "Exported version: ${APP_VERSION:-NOT_AVAILABLE}"
-          echo "Shared version: $SHARED_VERSION"
+          git rev-parse HEAD
+          git rev-parse --is-shallow-repository
+          git rev-list --count HEAD
+          git log -5 --oneline
+          git tag --list
 
-          echo "Reading previous step's file:"
-          cat "$RUNNER_TEMP/persistence-lab/report.txt"
-
-      - name: Modify existing file
+      - name: Compare checked-out commits
         run: |
-          echo "Updated by another step" >> "$RUNNER_TEMP/persistence-lab/report.txt"
+          SHALLOW_SHA=$(git -C shallow-repo rev-parse HEAD)
+          FULL_SHA=$(git -C full-repo rev-parse HEAD)
 
-          cat "$RUNNER_TEMP/persistence-lab/report.txt"
+          echo "Shallow commit: $SHALLOW_SHA"
+          echo "Full commit: $FULL_SHA"
 
-      - name: Delete existing file
-        run: |
-          rm "$RUNNER_TEMP/persistence-lab/report.txt"
-
-      - name: Verify file deletion
-        run: |
-          if [ -f "$RUNNER_TEMP/persistence-lab/report.txt" ]; then
-            echo "ERROR: File still exists."
-            exit 1
+          if [ "$SHALLOW_SHA" = "$FULL_SHA" ]; then
+            echo "Both repositories contain the same revision."
           else
-            echo "File was successfully deleted."
+            echo "ERROR: Commit mismatch."
+            exit 1
           fi
 
-          ls -la "$RUNNER_TEMP/persistence-lab"
+      - name: Inspect workspace
+        run: |
+          echo "Workspace: $GITHUB_WORKSPACE"
+          ls -la
 
-          echo "Shared version: $SHARED_VERSION"
+      - name: Execute repository inspection script
+        working-directory: full-repo
+        run: bash scripts/inspect-repository.sh
