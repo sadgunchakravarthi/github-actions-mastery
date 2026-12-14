@@ -16,65 +16,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Perform shallow checkout
-        uses: actions/checkout@v7
+      - name: Checkout repository securely
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: shallow-repo
           persist-credentials: false
+          fetch-depth: 1
 
-      - name: Inspect shallow repository
-        working-directory: shallow-repo
+      - name: Inspect safe workflow metadata
+        env:
+          EVENT_REF: ${{ github.ref_name }}
+          EVENT_ACTOR: ${{ github.actor }}
         run: |
-          echo "===== SHALLOW CHECKOUT ====="
-          pwd
-          ls -la
+          printf 'Repository: %s\n' "$GITHUB_REPOSITORY"
+          printf 'Branch or tag: %s\n' "$EVENT_REF"
+          printf 'Actor: %s\n' "$EVENT_ACTOR"
+          printf 'Commit: %s\n' "$GITHUB_SHA"
 
-          git rev-parse HEAD
-          git rev-parse --is-shallow-repository
-          git rev-list --count HEAD
-          git log --oneline
-
-      - name: Perform full checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          path: full-repo
-          persist-credentials: false
-
-      - name: Inspect full repository
-        working-directory: full-repo
+      - name: Validate inspection script syntax
         run: |
-          echo "===== FULL CHECKOUT ====="
-          pwd
-          ls -la
+          bash -n scripts/inspect-repository.sh
 
-          git rev-parse HEAD
-          git rev-parse --is-shallow-repository
-          git rev-list --count HEAD
-          git log -5 --oneline
-          git tag --list
-
-      - name: Compare checked-out commits
+      - name: Execute repository inspection
         run: |
-          SHALLOW_SHA=$(git -C shallow-repo rev-parse HEAD)
-          FULL_SHA=$(git -C full-repo rev-parse HEAD)
+          bash scripts/inspect-repository.sh
 
-          echo "Shallow commit: $SHALLOW_SHA"
-          echo "Full commit: $FULL_SHA"
+      - name: Verify checked-out revision
+        run: |
+          CURRENT_COMMIT=$(git rev-parse HEAD)
 
-          if [ "$SHALLOW_SHA" = "$FULL_SHA" ]; then
-            echo "Both repositories contain the same revision."
+          if [ "$CURRENT_COMMIT" = "$GITHUB_SHA" ]; then
+            echo "Repository revision verified."
           else
             echo "ERROR: Commit mismatch."
             exit 1
           fi
-
-      - name: Inspect workspace
-        run: |
-          echo "Workspace: $GITHUB_WORKSPACE"
-          ls -la
-
-      - name: Execute repository inspection script
-        working-directory: full-repo
-        run: bash scripts/inspect-repository.sh
